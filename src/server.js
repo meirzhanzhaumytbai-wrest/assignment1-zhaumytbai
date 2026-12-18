@@ -1,0 +1,28 @@
+const http = require('http');
+const { route } = require('./router');
+const { sendError } = require('./utils');
+
+const PORT = process.env.PORT || 3000;
+
+const server = http.createServer(async (req, res) => {
+  const start = Date.now();
+  const timestamp = new Date().toISOString();
+
+  res.on('finish', () => {
+    const duration = Date.now() - start;
+    console.log(`[${timestamp}] ${req.method} ${req.url} ${res.statusCode} ${duration}ms`);
+  });
+
+  try {
+    await route(req, res);
+  } catch (err) {
+    console.error(err);
+    if (!res.headersSent) {
+      sendError(res, 500, 'Internal server error');
+    }
+  }
+});
+
+server.listen(PORT, () => {
+  console.log(`Server running on http://localhost:${PORT}`);
+});
